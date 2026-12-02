@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Arcade · Speak at a conference</title>
+<style>
+  :root {
+    --bg: #0e0f13; --panel: #171920; --panel-2: #1d2029; --line: #2a2d38; --text: #ecedf1; --muted: #9a9eab;
+    --accent: #ff4f4f; --accent-2: #ff7a59; --ok: #3ccf91; --warn: #f5c451;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh;
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 64px 20px 80px; }
+  .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  h1 { font-size: 40px; line-height: 1.1; margin: 10px 0 14px; }
+  .lede { color: var(--muted); font-size: 18px; margin: 0 0 12px; max-width: 640px; }
+  .notice { font-size: 14px; color: var(--accent-2); margin: 0 0 28px; min-height: 1em; }
+  .list { display: grid; gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+  h2 { font-size: 20px; line-height: 1.3; margin: 0 0 4px; }
+  .rep { color: var(--muted); margin: 0; font-size: 15px; }
+  .deadline { flex: none; text-align: right; font-size: 13px; color: var(--muted); }
+  .deadline b { display: block; font-size: 15px; color: var(--text); }
+  .deadline.red b { color: var(--accent); } .deadline.yellow b { color: var(--warn); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 14px 0; font-size: 14px; color: var(--muted); }
+  .meta span b { color: var(--text); font-weight: 500; }
+  .pitch { background: var(--panel-2); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+    padding: 10px 14px; font-size: 15px; }
+  .pitch small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; }
+  .speakers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+  .speakers .label { font-size: 13px; color: var(--muted); margin-right: 4px; }
+  .chip { background: rgba(60,207,145,.12); color: var(--ok); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .none { color: var(--muted); font-size: 14px; font-style: italic; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 10px 18px;
+    font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { background: #ff3a3a; }
+  button:disabled { opacity: .5; cursor: default; }
+  form { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; gap: 10px; align-items: end; }
+  form label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text] { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,79,79,.18); }
+  .status { grid-column: 1 / -1; font-size: 14px; color: var(--accent-2); min-height: 1em; margin: 0; }
+  .hp { position: absolute; left: -9999px; }
+  @media (max-width: 680px) {
+    h1 { font-size: 30px; } main { padding-top: 44px; }
+    .top { flex-direction: column; gap: 8px; } .deadline { text-align: left; }
+    form { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Arcade · Speaking</div>
+  <h1>Pick a conference. Put your name on it.</h1>
+  <p class="lede">Open calls for speakers, soonest deadline first. More than one person can sign up for the same event.</p>
+  <p class="notice" id="notice"></p>
+  <div class="list" id="list"></div>
+</main>
+
+<script>
+// Paste the Apps Script web app URL (ends in /exec) here. See apps-script.gs for setup.
+const SCRIPT_URL = '';
+
+// Shown until the Sheet loads (and if it can't). From "Open CFPs" columns A, E, F, G, H, J on 2026-12-02, rows 3–5 left out.
+let conferences = [
+  { conference: 'AI Council (formerly Data Council)', reputation: 'Respected deep-tech AI infra conference with no fluff talks.', where: 'San Francisco', starts: 'Mar 23, 2027', closes: 'Dec 18, 2026', pitch: "MCP Assumes We're Strangers. Enterprises Don't." },
+  { conference: 'PyCon US 2027', reputation: "The Python community's flagship: high credibility, few buyers.", where: 'Long Beach, CA', starts: 'May 12, 2027', closes: 'Dec 19, 2026', pitch: 'Building an Open-Source MCP Server Framework: What the Spec Leaves to You' },
+  { conference: 'Neo4j NODES AI', reputation: "Neo4j's free dev conference: reach over prestige. Neo4j is an Arcade partner.", where: 'Virtual', starts: 'Apr 15, 2027', closes: 'Dec 19, 2026', pitch: 'A graph of users, agents and permissions: modeling who an agent may act for' },
+  { conference: 'AI Engineer Europe', reputation: 'European edition of AI Engineer; a big name with practitioners.', where: 'London', starts: 'Feb 17, 2027', closes: 'Dec 31, 2026', pitch: 'Your Tool Is in Another Castle' },
+  { conference: 'Devoxx France', reputation: "One of Europe's biggest dev conferences; most talks are in French.", where: 'Paris', starts: 'Apr 7, 2027', closes: 'Jan 10, 2027', pitch: 'Designing Errors an Agent Can Act On' },
+  { conference: 'NDC Oslo', reputation: 'Big, well-regarded Nordic dev conference; .NET-leaning but broad.', where: 'Oslo', starts: 'May 31, 2027', closes: 'Jan 17, 2027', pitch: "MCP Authorization: What Belongs on the Wire (and What Doesn't)" },
+  { conference: 'AGNTCon + MCPCon North America', reputation: 'The MCP event of the year. Arcade sponsors it.', where: 'San Francisco', starts: 'Apr 28, 2027', closes: 'Jan 18, 2027', pitch: 'The Agent Can Log In. Should It Be Allowed to Act?' },
+  { conference: 'OWASP Global AppSec EU', reputation: "AppSec's flagship in Europe: the people who approve agent rollouts.", where: 'Vienna', starts: 'Jun 24, 2027', closes: 'Jan 29, 2027', pitch: 'The Agent Has an Identity. Whose Authority Is It Using?' },
+  { conference: 'IAPP Privacy. Security. Risk. + AI Governance Global', reputation: 'Privacy and AI-governance leaders; few engineers.', where: 'Vancouver', starts: 'Sep 14, 2027', closes: 'Feb 14, 2027', pitch: 'Who signs for the agent? Accountability for human-present and ambient agents' },
+  { conference: 'Optimized AI Conference', reputation: 'Regional Atlanta AI conference, growing and practitioner-heavy.', where: 'Atlanta', starts: 'Mar 31, 2027', closes: 'Feb 28, 2027', pitch: "Governing Agents When You Can't Trust the Model" },
+  { conference: 'Identiverse', reputation: "The identity industry's main event; NHI vendors everywhere.", where: 'Las Vegas', starts: 'Jun 28, 2027', closes: 'Not published', pitch: 'Delegated authority for agents: OAuth, confused deputies and what breaks in production' },
+  { conference: 'Agent Conference (AI Agent Conference)', reputation: 'Enterprise agents event for execs. Arcade has a demo-stage slot.', where: 'New York', starts: 'May 17, 2027', closes: 'Rolling', pitch: 'Building & Governing Banking Agents: Who Is Your Agent Acting As?' },
+  { conference: 'The AI Summit London', reputation: "Informa's big London AI business show.", where: 'London', starts: 'Jun 9, 2027', closes: 'Rolling', pitch: 'How to Give Your Agent Every Tool and Save 37% on Token Costs' },
+  { conference: 'Future Proof Citywide', reputation: 'Wealth-management festival: financial-services buyers, not engineers.', where: 'Miami Beach', starts: 'Mar 14, 2027', closes: 'Rolling', pitch: 'Agents in wealth management: getting from demo to compliance sign-off' },
+  { conference: 'Tech Show London (Cloud & AI Infrastructure)', reputation: 'Huge UK enterprise tech expo with a trade-show feel.', where: 'London', starts: 'Mar 10, 2027', closes: 'Rolling', pitch: "Your MCP gateway isn't a control plane" },
+];
+let signups = [];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Same colors as the Sheet: red at 14 days or less, yellow at 30 or less.
+function urgency(closes) {
+  const t = Date.parse(closes);
+  if (isNaN(t)) return { cls: '', note: '' };
+  const days = Math.ceil((t - Date.now()) / 864e5);
+  if (days < 0) return { cls: 'red', note: 'Closed' };
+  const note = days === 0 ? 'Closes today' : `${days} day${days === 1 ? '' : 's'} left`;
+  return { cls: days <= 14 ? 'red' : days <= 30 ? 'yellow' : '', note };
+}
+
+function render() {
+  $('list').innerHTML = conferences.map((c, i) => {
+    const u = urgency(c.closes);
+    const names = signups.filter(s => s.conference === c.conference).map(s => s.speaker);
+    return `<article class="card" data-i="${i}">
+      <div class="top">
+        <div><h2>${esc(c.conference)}</h2><p class="rep">${esc(c.reputation)}</p></div>
+        <div class="deadline ${u.cls}">CFP closes<b>${esc(c.closes)}</b>${esc(u.note)}</div>
+      </div>
+      <div class="meta"><span>Where <b>${esc(c.where)}</b></span><span>Event starts <b>${esc(c.starts)}</b></span></div>
+      ${c.pitch ? `<div class="pitch"><small>Sample pitch idea</small>${esc(c.pitch)}</div>` : ''}
+      <div class="speakers">
+        <span class="label">Speakers</span>
+        ${names.length ? names.map(n => `<span class="chip">${esc(n)}</span>`).join('') : '<span class="none">No one yet</span>'}
+      </div>
+      <form data-i="${i}" novalidate>
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div><label for="name-${i}">My name</label>
+          <input type="text" id="name-${i}" name="name" autocomplete="name" maxlength="120"></div>
+        <button type="submit">Sign me up</button>
+        <p class="status" role="status"></p>
+      </form>
+    </article>`;
+  }).join('');
+}
+
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  const c = conferences[+form.dataset.i];
+  const status = form.querySelector('.status');
+  const f = n => form.querySelector(`[name=${n}]`);
+  const d = {
+    conference: c.conference,
+    name: f('name').value.trim(),
+    website: f('website').value,
+  };
+  if (!d.name) { status.textContent = 'Add your name.'; f('name').focus(); return; }
+  if (!SCRIPT_URL) { status.textContent = 'Not connected yet: SCRIPT_URL is empty.'; return; }
+
+  form.querySelectorAll('button').forEach(b => (b.disabled = true));
+  status.textContent = 'Saving…';
+  try {
+    // text/plain avoids a CORS preflight, which Apps Script can't answer.
+    const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'Save failed');
+    signups = out.signups || [...signups, { conference: c.conference, speaker: d.name }];
+    render();
+  } catch (err) {
+    form.querySelectorAll('button').forEach(b => (b.disabled = false));
+    status.textContent = "Couldn't save. Try again in a moment.";
+    console.error(err);
+  }
+});
+
+async function load() {
+  render();
+  if (!SCRIPT_URL) { $('notice').textContent = 'Preview mode: not connected to the Sheet yet.'; return; }
+  try {
+    const out = await (await fetch(SCRIPT_URL)).json();
+    if (!out.ok) throw new Error(out.error);
+    if (out.conferences?.length) conferences = out.conferences;
+    signups = out.signups || [];
+    render();
+  } catch (err) {
+    $('notice').textContent = "Couldn't reach the Sheet, so sign-ups may be missing. Refresh to try again.";
+    console.error(err);
+  }
+}
+load();
+</script>
+</body>
+</html>
