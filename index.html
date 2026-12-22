@@ -20,6 +20,9 @@
   .notice { font-size: 14px; color: var(--accent-2); margin: 0 0 28px; min-height: 1em; }
   .list { display: grid; gap: 16px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .card.ours { border-color: var(--accent); }
+  .tier { margin: 18px 0 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .tier:first-child { margin-top: 0; }
   .top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
   h2 { font-size: 20px; line-height: 1.3; margin: 0 0 4px; }
   .rep { color: var(--muted); margin: 0; font-size: 15px; }
@@ -57,7 +60,7 @@
 <main>
   <div class="eyebrow">Arcade · Speaking</div>
   <h1>Pick a conference. Put your name on it.</h1>
-  <p class="lede">Open calls for speakers, soonest deadline first. More than one person can sign up for the same event.</p>
+  <p class="lede">Open calls for speakers. Events Arcade will be at come first: start there. More than one person can sign up for the same event.</p>
   <p class="lede">Once you're signed up, we'll work with you on submitting your talk.</p>
   <p class="notice" id="notice"></p>
   <div class="list" id="list"></div>
@@ -67,24 +70,42 @@
 // Paste the Apps Script web app URL (ends in /exec) here. See apps-script.gs for setup.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxps14COUB4rZVSGVr7wZ2lJ7O9M6NQjJh14wInurYJJWVjShjbiT7ER2F323pBcHdrwQ/exec';
 
-// Shown until the Sheet loads (and if it can't). From "Open CFPs" columns A, E, F, G, H, J on 2026-12-02, rows 3–5 left out.
+// Shown until the Sheet loads (and if it can't). Snapshot of "Open CFPs" on 2026-12-21, December 2026 deadlines left out.
 let conferences = [
-  { conference: 'AI Council (formerly Data Council)', reputation: 'Respected deep-tech AI infra conference with no fluff talks.', where: 'San Francisco', starts: 'Mar 23, 2027', closes: 'Dec 18, 2026', pitch: "MCP Assumes We're Strangers. Enterprises Don't." },
-  { conference: 'PyCon US 2027', reputation: "The Python community's flagship: high credibility, few buyers.", where: 'Long Beach, CA', starts: 'May 12, 2027', closes: 'Dec 19, 2026', pitch: 'Building an Open-Source MCP Server Framework: What the Spec Leaves to You' },
-  { conference: 'Neo4j NODES AI', reputation: "Neo4j's free dev conference: reach over prestige. Neo4j is an Arcade partner.", where: 'Virtual', starts: 'Apr 15, 2027', closes: 'Dec 19, 2026', pitch: 'A graph of users, agents and permissions: modeling who an agent may act for' },
-  { conference: 'AI Engineer Europe', reputation: 'European edition of AI Engineer; a big name with practitioners.', where: 'London', starts: 'Feb 17, 2027', closes: 'Dec 31, 2026', pitch: 'Your Tool Is in Another Castle' },
-  { conference: 'Devoxx France', reputation: "One of Europe's biggest dev conferences; most talks are in French.", where: 'Paris', starts: 'Apr 7, 2027', closes: 'Jan 10, 2027', pitch: 'Designing Errors an Agent Can Act On' },
-  { conference: 'NDC Oslo', reputation: 'Big, well-regarded Nordic dev conference; .NET-leaning but broad.', where: 'Oslo', starts: 'May 31, 2027', closes: 'Jan 17, 2027', pitch: "MCP Authorization: What Belongs on the Wire (and What Doesn't)" },
-  { conference: 'AGNTCon + MCPCon North America', reputation: 'The MCP event of the year. Arcade sponsors it.', where: 'San Francisco', starts: 'Apr 28, 2027', closes: 'Jan 18, 2027', pitch: 'The Agent Can Log In. Should It Be Allowed to Act?' },
-  { conference: 'OWASP Global AppSec EU', reputation: "AppSec's flagship in Europe: the people who approve agent rollouts.", where: 'Vienna', starts: 'Jun 24, 2027', closes: 'Jan 29, 2027', pitch: 'The Agent Has an Identity. Whose Authority Is It Using?' },
-  { conference: 'IAPP Privacy. Security. Risk. + AI Governance Global', reputation: 'Privacy and AI-governance leaders; few engineers.', where: 'Vancouver', starts: 'Sep 14, 2027', closes: 'Feb 14, 2027', pitch: 'Who signs for the agent? Accountability for human-present and ambient agents' },
-  { conference: 'Optimized AI Conference', reputation: 'Regional Atlanta AI conference, growing and practitioner-heavy.', where: 'Atlanta', starts: 'Mar 31, 2027', closes: 'Feb 28, 2027', pitch: "Governing Agents When You Can't Trust the Model" },
-  { conference: 'Identiverse', reputation: "The identity industry's main event; NHI vendors everywhere.", where: 'Las Vegas', starts: 'Jun 28, 2027', closes: 'Not published', pitch: 'Delegated authority for agents: OAuth, confused deputies and what breaks in production' },
-  { conference: 'Agent Conference (AI Agent Conference)', reputation: 'Enterprise agents event for execs. Arcade has a demo-stage slot.', where: 'New York', starts: 'May 17, 2027', closes: 'Rolling', pitch: 'Building & Governing Banking Agents: Who Is Your Agent Acting As?' },
-  { conference: 'The AI Summit London', reputation: "Informa's big London AI business show.", where: 'London', starts: 'Jun 9, 2027', closes: 'Rolling', pitch: 'How to Give Your Agent Every Tool and Save 37% on Token Costs' },
-  { conference: 'Future Proof Citywide', reputation: 'Wealth-management festival: financial-services buyers, not engineers.', where: 'Miami Beach', starts: 'Mar 14, 2027', closes: 'Rolling', pitch: 'Agents in wealth management: getting from demo to compliance sign-off' },
-  { conference: 'Tech Show London (Cloud & AI Infrastructure)', reputation: 'Huge UK enterprise tech expo with a trade-show feel.', where: 'London', starts: 'Mar 10, 2027', closes: 'Rolling', pitch: "Your MCP gateway isn't a control plane" },
+  { conference: 'OpenShellCon (KubeCon EU co-located)', reputation: 'New CNCF co-located day on agent runtime security, in KubeCon Europe week.', where: 'Barcelona', starts: 'Mar 15, 2027', closes: 'Jan 4, 2027', pitch: 'Sandboxing isn\'t authorization: what an agent runtime can\'t decide for you', sponsoring: 'No', worth: 'No (2)' },
+  { conference: 'ODSC AI East', reputation: 'Long-running applied AI conference; big and practitioner-heavy.', where: 'Boston', starts: 'May 10, 2027', closes: 'Jan 8, 2027', pitch: 'Agents in production: tool-call failures you only see at scale', sponsoring: 'No', worth: 'Maybe (7)' },
+  { conference: 'Devoxx France', reputation: 'One of Europe\'s biggest dev conferences; most talks are in French.', where: 'Paris', starts: 'Apr 7, 2027', closes: 'Jan 10, 2027', pitch: 'Designing Errors an Agent Can Act On', sponsoring: 'No', worth: 'No (5)' },
+  { conference: 'PyTorch Conference Europe', reputation: 'Linux Foundation\'s European PyTorch event; ML-infra heavy, agentic AI is a named topic.', where: 'Amsterdam', starts: 'Apr 8, 2027', closes: 'Jan 10, 2027', pitch: 'Serving agents, not models: tool-calling latency and reliability', sponsoring: 'No', worth: 'No (4)' },
+  { conference: 'CascadiaJS 2027', reputation: 'Long-running Pacific Northwest community conference, now billed as Web + AI.', where: 'Seattle, WA', starts: 'Jun 7, 2027', closes: 'Jan 10, 2027', pitch: 'Shipping MCP tools that act for a real user: auth inside the agent loop', sponsoring: 'No', worth: 'Maybe (7)' },
+  { conference: 'NDC Oslo', reputation: 'Big, well-regarded Nordic dev conference; .NET-leaning but broad.', where: 'Oslo', starts: 'May 31, 2027', closes: 'Jan 17, 2027', pitch: 'MCP Authorization: What Belongs on the Wire (and What Doesn\'t)', sponsoring: 'No', worth: 'No (5)' },
+  { conference: 'AGNTCon + MCPCon North America', reputation: 'The MCP event of the year. Arcade sponsors it.', where: 'San Francisco', starts: 'Apr 28, 2027', closes: 'Jan 18, 2027', pitch: 'The Agent Can Log In. Should It Be Allowed to Act?', sponsoring: 'Yes', worth: 'Yes (10)' },
+  { conference: 'Agent Substrate Day @ ATECon', reputation: 'First-year agent-infrastructure day in KubeCon Europe week, backed by Google and Solo.io.', where: 'Barcelona', starts: 'Mar 15, 2027', closes: 'Jan 18, 2027', pitch: 'Per-user authorization for agent tool calls on Kubernetes', sponsoring: 'No', worth: 'No (3)' },
+  { conference: 'DeveloperWeek New York + AI DevWorld', reputation: 'DevNetwork\'s NY developer show; has an APIs, MCPs and Tooling track. Free to speak.', where: 'Secaucus, NJ', starts: 'Jun 15, 2027', closes: 'Jan 21, 2027', pitch: 'Designing MCP tools an agent can actually use', sponsoring: 'No', worth: 'Maybe (7)' },
+  { conference: 'Snowflake Summit 27', reputation: 'Snowflake\'s huge user conference: enterprise data and AI teams, vendor-run.', where: 'San Francisco', starts: 'Jun 7, 2027', closes: 'Jan 22, 2027', pitch: 'Letting agents act on enterprise data without handing them the keys', sponsoring: 'No', worth: 'Maybe (8)' },
+  { conference: 'O\'Reilly AI Codecon (March 2027)', reputation: 'O\'Reilly\'s virtual developer conference: wide reach, very short slots.', where: 'Virtual', starts: 'Mar 16, 2027', closes: 'Jan 22, 2027', pitch: 'One tool call, three identities: agent auth in five minutes', sponsoring: 'No', worth: 'Maybe (7)' },
+  { conference: 'Confidential Computing Summit', reputation: 'Linux Foundation event on confidential AI; niche but enterprise security crowd.', where: 'San Francisco', starts: 'Apr 19, 2027', closes: 'Jan 25, 2027', pitch: 'Attested agents: proving which agent, for which user, made the tool call', sponsoring: 'No', worth: 'Maybe (6)' },
+  { conference: 'OWASP Global AppSec EU', reputation: 'AppSec\'s flagship in Europe: the people who approve agent rollouts.', where: 'Vienna', starts: 'Jun 24, 2027', closes: 'Jan 29, 2027', pitch: 'The Agent Has an Identity. Whose Authority Is It Using?', sponsoring: 'No', worth: 'No (4)' },
+  { conference: 'Databricks Data + AI Summit 2027', reputation: 'Databricks\' huge user conference: enterprise data and AI teams and their leaders.', where: 'San Francisco', starts: 'Jun 21, 2027', closes: 'Jan 29, 2027', pitch: 'Letting agents act on lakehouse data with the user\'s permissions, not a service account\'s', sponsoring: 'No', worth: 'Yes (9)' },
+  { conference: 'Techorama 2027 Belgium', reputation: 'Long-running (since 2014) European developer conference, Microsoft-leaning.', where: 'Antwerp, Belgium', starts: 'May 3, 2027', closes: 'Jan 29, 2027', pitch: 'Designing MCP tools an agent can actually use', sponsoring: 'No', worth: 'No (5)' },
+  { conference: 'Replay 2027 (Temporal)', reputation: 'Temporal\'s user conference with an open CFP; teams running durable agents.', where: 'San Francisco', starts: 'May 17, 2027', closes: 'Jan 31, 2027', pitch: 'Durable agents still need permission: auth for long-running tool calls', sponsoring: 'No', worth: 'Maybe (7)' },
+  { conference: 'Open Source Summit North America', reputation: 'Linux Foundation\'s flagship NA open source event; AI track covers agents and MCP.', where: 'Vancouver', starts: 'May 17, 2027', closes: 'Feb 1, 2027', pitch: 'Open-source MCP servers in the enterprise: auth is the hard part', sponsoring: 'No', worth: 'No (5)' },
+  { conference: 'PlatformCon Live Day New York', reputation: 'Platform engineering community\'s NYC day; enterprise and FS platform teams, practitioners only.', where: 'New York', starts: 'Jun 24, 2027', closes: 'Feb 7, 2027', pitch: 'Agent governance as a platform feature: identity, policy and audit for tool calls', sponsoring: 'No', worth: 'Yes (9)' },
+  { conference: 'PlatformCon Virtual', reputation: 'Platform engineering community\'s online event; huge reach.', where: 'Virtual', starts: 'Jun 21, 2027', closes: 'Feb 7, 2027', pitch: 'Agent governance as a platform feature: identity, permissions and audit for every tool call', sponsoring: 'No', worth: 'Yes (9)' },
+  { conference: 'PlatformCon Live Day London', reputation: 'Platform engineering community\'s London day; enterprise practitioners.', where: 'London', starts: 'Jun 22, 2027', closes: 'Feb 7, 2027', pitch: 'Agent governance as a platform feature: identity, permissions and audit for every tool call', sponsoring: 'No', worth: 'No (4)' },
+  { conference: 'IAPP Privacy. Security. Risk. + AI Governance Global', reputation: 'Privacy and AI-governance leaders; few engineers.', where: 'Vancouver', starts: 'Sep 14, 2027', closes: 'Feb 14, 2027', pitch: 'Who signs for the agent? Accountability for human-present and ambient agents', sponsoring: 'No', worth: 'Maybe (8)' },
+  { conference: 'Optimized AI Conference', reputation: 'Regional Atlanta AI conference, growing and practitioner-heavy.', where: 'Atlanta', starts: 'Mar 31, 2027', closes: 'Feb 28, 2027', pitch: 'Governing Agents When You Can\'t Trust the Model', sponsoring: 'No', worth: 'Yes (9)' },
+  { conference: 'WeAreDevelopers World Congress', reputation: 'Europe\'s biggest developer festival; broad crowd, huge reach.', where: 'Berlin', starts: 'Jul 14, 2027', closes: 'Feb 28, 2027', pitch: 'Your agent has 5,000 tools. Now what?', sponsoring: 'No', worth: 'No (5)' },
+  { conference: 'Identiverse', reputation: 'The identity industry\'s main event; NHI vendors everywhere.', where: 'Las Vegas', starts: 'Jun 28, 2027', closes: 'Not published', pitch: 'Delegated authority for agents: OAuth, confused deputies and what breaks in production', sponsoring: 'No', worth: 'Maybe (7)' },
+  { conference: 'Agent Conference (AI Agent Conference)', reputation: 'Enterprise agents event for execs. Arcade has a demo-stage slot.', where: 'New York', starts: 'May 17, 2027', closes: 'Rolling', pitch: 'Building & Governing Banking Agents: Who Is Your Agent Acting As?', sponsoring: 'Yes', worth: 'Yes (14)' },
+  { conference: 'The AI Summit London', reputation: 'Informa\'s big London AI business show.', where: 'London', starts: 'Jun 9, 2027', closes: 'Rolling', pitch: 'How to Give Your Agent Every Tool and Save 37% on Token Costs', sponsoring: 'No', worth: 'Maybe (6)' },
+  { conference: 'Future Proof Citywide', reputation: 'Wealth-management festival: financial-services buyers, not engineers.', where: 'Miami Beach', starts: 'Mar 14, 2027', closes: 'Rolling', pitch: 'Agents in wealth management: getting from demo to compliance sign-off', sponsoring: 'No', worth: 'Yes (10)' },
+  { conference: 'Corinium Data, AI & Security Summit: Financial Services', reputation: 'Corinium\'s NYC summit for FS data, AI and security leaders; sponsor-heavy.', where: 'New York', starts: 'Mar 1, 2027', closes: 'Rolling', pitch: 'Agents in banking: delegated authority your auditors will sign off on', sponsoring: 'TBD', worth: 'Yes (11)' },
+  { conference: 'Ai4 2027', reputation: 'Big enterprise AI show.', where: 'Las Vegas', starts: 'Aug 2, 2027', closes: 'Rolling', pitch: 'Agents that act for employees: what enterprises need before they say yes', sponsoring: 'TBD', worth: 'Yes (11)' },
+  { conference: 'Agentic AI Summit New York (AI Accelerator Institute)', reputation: 'Commercial summit series for enterprise AI leaders; on our event scorecard.', where: 'New York', starts: 'Jun 3, 2027', closes: 'Rolling', pitch: 'Who is your agent acting as? Delegated auth for enterprise agents', sponsoring: 'No', worth: 'Yes (9)' },
+  { conference: 'Tech Show London (Cloud & AI Infrastructure)', reputation: 'Huge UK enterprise tech expo with a trade-show feel.', where: 'London', starts: 'Mar 10, 2027', closes: 'Rolling', pitch: 'Your MCP gateway isn\'t a control plane', sponsoring: 'No', worth: 'No (5)' },
 ];
+// Sponsoring? and Worth it? from the same snapshot, for when the Apps Script doesn't send them yet.
+const SNAPSHOT = Object.fromEntries(conferences.map(c => [c.conference, c]));
 let signups = [];
 
 const $ = id => document.getElementById(id);
@@ -100,11 +121,39 @@ function urgency(closes) {
   return { cls: days <= 14 ? 'red' : days <= 30 ? 'yellow' : '', note };
 }
 
+// Sections, in page order. Arcade's own events first, then the Sheet's Worth it? rating.
+const TIERS = ["We'll be there", 'Strong picks', 'Also worth a look', 'Newly added', 'More open calls'];
+let shown = [];
+
+function tier(c) {
+  const known = SNAPSHOT[c.conference] || {};
+  if (/^yes/i.test(c.sponsoring || known.sponsoring || '')) return 0;
+  const worth = c.worth || known.worth || '';
+  if (/^yes/i.test(worth)) return 1;
+  if (/^maybe/i.test(worth)) return 2;
+  return /^no/i.test(worth) ? 4 : 3;
+}
+
+// Hide December 2026 deadlines and anything already closed. "Rolling" and "Not published" stay.
+function isOpen(c) {
+  const t = Date.parse(c.closes);
+  return isNaN(t) || (t >= Date.parse('Jan 1, 2027') && urgency(c.closes).note !== 'Closed');
+}
+
+// Within a section: dated deadlines soonest first, then the undated ones by event date.
+function byDate(a, b) {
+  const n = v => { const t = Date.parse(v); return isNaN(t) ? 8e15 : t; };
+  return tier(a) - tier(b) || n(a.closes) - n(b.closes) || n(a.starts) - n(b.starts);
+}
+
 function render() {
-  $('list').innerHTML = conferences.map((c, i) => {
+  shown = conferences.filter(isOpen).sort(byDate);
+  $('list').innerHTML = shown.map((c, i) => {
     const u = urgency(c.closes);
+    const t = tier(c);
+    const heading = i === 0 || tier(shown[i - 1]) !== t ? `<h3 class="tier">${esc(TIERS[t])}</h3>` : '';
     const names = signups.filter(s => s.conference === c.conference).map(s => s.speaker);
-    return `<article class="card" data-i="${i}">
+    return `${heading}<article class="card${t === 0 ? ' ours' : ''}" data-i="${i}">
       <div class="top">
         <div><h2>${esc(c.conference)}</h2><p class="rep">${esc(c.reputation)}</p></div>
         <div class="deadline ${u.cls}">CFP closes<b>${esc(c.closes)}</b>${esc(u.note)}</div>
@@ -129,7 +178,7 @@ function render() {
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const form = e.target;
-  const c = conferences[+form.dataset.i];
+  const c = shown[+form.dataset.i];
   const status = form.querySelector('.status');
   const f = n => form.querySelector(`[name=${n}]`);
   const d = {

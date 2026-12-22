@@ -9,7 +9,7 @@
  *     Authorize, then copy the Web app URL (ends in /exec).
  *  3. Paste that URL into SCRIPT_URL at the top of index.html.
  *
- * GET  → the open conferences (columns A, E, F, G, H, J of "Open CFPs") plus who has signed up.
+ * GET  → the open conferences (columns A, E, F, G, H, J, M, N of "Open CFPs") plus who has signed up.
  * POST → appends one row to "Submissions": Conference | Speaker | Talk title | Status | Abstract link.
  *        The Speakers / Talks submitted columns on "Open CFPs" fill in from there as before.
  *
@@ -65,6 +65,8 @@ function conferences() {
       starts: r[6],            // G
       closes: r[7],            // H
       pitch: r[9],             // J
+      sponsoring: r[12],       // M
+      worth: r[13],            // N
     }));
 }
 
