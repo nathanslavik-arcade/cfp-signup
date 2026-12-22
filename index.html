@@ -84,7 +84,6 @@ let conferences = [
   { conference: 'ODSC AI East', reputation: 'Long-running applied AI conference; big and practitioner-heavy.', where: 'Boston', starts: 'May 10, 2027', closes: 'Jan 8, 2027', pitch: 'Agents in production: tool-call failures you only see at scale', sponsoring: 'No', fit: 'Good fit' },
   { conference: 'CascadiaJS 2027', reputation: 'Long-running Pacific Northwest community conference, now billed as Web + AI.', where: 'Seattle, WA', starts: 'Jun 7, 2027', closes: 'Jan 10, 2027', pitch: 'Shipping MCP tools that act for a real user: auth inside the agent loop', sponsoring: 'No', fit: 'Good fit' },
   { conference: 'AGNTCon + MCPCon North America', reputation: 'The MCP event of the year. Arcade sponsors it.', where: 'San Francisco', starts: 'Apr 28, 2027', closes: 'Jan 18, 2027', pitch: 'The Agent Can Log In. Should It Be Allowed to Act?', sponsoring: 'Yes', fit: 'Bullseye' },
-  { conference: 'Agent Substrate Day @ ATECon', reputation: 'First-year agent-infrastructure day in KubeCon Europe week, backed by Google and Solo.io.', where: 'Barcelona', starts: 'Mar 15, 2027', closes: 'Jan 18, 2027', pitch: 'Per-user authorization for agent tool calls on Kubernetes', sponsoring: 'No', fit: 'Bullseye' },
   { conference: 'DeveloperWeek New York + AI DevWorld', reputation: 'DevNetwork\'s NY developer show; has an APIs, MCPs and Tooling track. Free to speak.', where: 'Secaucus, NJ', starts: 'Jun 15, 2027', closes: 'Jan 21, 2027', pitch: 'Designing MCP tools an agent can actually use', sponsoring: 'No', fit: 'Good fit' },
   { conference: 'O\'Reilly AI Codecon (March 2027)', reputation: 'O\'Reilly\'s virtual developer conference: wide reach, very short slots.', where: 'Virtual', starts: 'Mar 16, 2027', closes: 'Jan 22, 2027', pitch: 'One tool call, three identities: agent auth in five minutes', sponsoring: 'No', fit: 'Good fit' },
   { conference: 'Confidential Computing Summit', reputation: 'Linux Foundation event on confidential AI; niche but enterprise security crowd.', where: 'San Francisco', starts: 'Apr 19, 2027', closes: 'Jan 25, 2027', pitch: 'Attested agents: proving which agent, for which user, made the tool call', sponsoring: 'No', fit: 'Good fit' },
@@ -116,8 +115,8 @@ function urgency(closes) {
   return { cls: days <= 14 ? 'red' : days <= 30 ? 'yellow' : '', note };
 }
 
-// Sections, in page order: events Arcade is at, then Arcade fit "Bullseye", then US "Good fit".
-const TIERS = ["We'll be there", 'Bullseye fit', 'Good fit'];
+// Sections, in page order: events Arcade is at, then US events with Arcade fit "Bullseye" or "Good fit".
+const TIERS = ["We'll be there", 'Next up'];
 // "Virtual" counts as US. A new US city without a state code needs adding here.
 const US = /^(Virtual|San Francisco|New York|Boston|Las Vegas|Atlanta|Miami Beach|San Diego)$|, (CA|NY|NJ|WA|TX|IL|MA|CO|GA|FL|NV|OR|DC)$/;
 let shown = [];
@@ -130,8 +129,7 @@ function tier(c) {
   const known = SNAPSHOT[c.conference] || {};
   if (/^yes/i.test(c.sponsoring || known.sponsoring || '')) return 0;
   const fit = c.fit || known.fit || '';
-  if (fit === 'Bullseye') return 1;
-  return fit === 'Good fit' && US.test(c.where) ? 2 : -1;
+  return (fit === 'Bullseye' || fit === 'Good fit') && US.test(c.where) ? 1 : -1;
 }
 
 // Hide December 2026 deadlines and anything already closed. "Rolling" and "Not published" stay.
