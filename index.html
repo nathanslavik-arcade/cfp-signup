@@ -19,6 +19,10 @@
   .lede { color: var(--muted); font-size: 18px; margin: 0 0 12px; max-width: 640px; }
   .notice { font-size: 14px; color: var(--accent-2); margin: 0 0 28px; min-height: 1em; }
   .list { display: grid; gap: 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+  .filters button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; }
+  .filters button:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+  .filters button[aria-pressed="true"]:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
   .card.ours { border-color: var(--accent); }
   .tier { margin: 18px 0 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -63,6 +67,11 @@
   <p class="lede">Open calls for speakers. Events Arcade will be at come first: start there. More than one person can sign up for the same event.</p>
   <p class="lede">Once you're signed up, we'll work with you on submitting your talk.</p>
   <p class="notice" id="notice"></p>
+  <div class="filters" id="filters" role="group" aria-label="Filter by format">
+    <button type="button" data-mode="all" aria-pressed="true">All</button>
+    <button type="button" data-mode="in-person" aria-pressed="false">In person</button>
+    <button type="button" data-mode="virtual" aria-pressed="false">Virtual</button>
+  </div>
   <div class="list" id="list"></div>
 </main>
 
@@ -112,6 +121,9 @@ const TIERS = ["We'll be there", 'Bullseye fit', 'Good fit'];
 // "Virtual" counts as US. A new US city without a state code needs adding here.
 const US = /^(Virtual|San Francisco|New York|Boston|Las Vegas|Atlanta|Miami Beach|San Diego)$|, (CA|NY|NJ|WA|TX|IL|MA|CO|GA|FL|NV|OR|DC)$/;
 let shown = [];
+let mode = 'all'; // 'all', 'in-person' or 'virtual'
+const typed = {}; // names typed but not yet sent, by conference
+const matches = c => mode === 'all' || (c.where === 'Virtual') === (mode === 'virtual');
 
 // Returns the section number, or -1 to leave the event off the page.
 function tier(c) {
@@ -135,7 +147,9 @@ function byDate(a, b) {
 }
 
 function render() {
-  shown = conferences.filter(c => tier(c) >= 0 && isOpen(c)).sort(byDate);
+  // Keep any half-typed names when the list is redrawn.
+  $('list').querySelectorAll('form').forEach(f => { typed[shown[+f.dataset.i].conference] = f.querySelector('[name=name]').value; });
+  shown = conferences.filter(c => tier(c) >= 0 && isOpen(c) && matches(c)).sort(byDate);
   $('list').innerHTML = shown.map((c, i) => {
     const u = urgency(c.closes);
     const t = tier(c);
@@ -161,7 +175,16 @@ function render() {
       </form>
     </article>`;
   }).join('');
+  $('list').querySelectorAll('form').forEach(f => { f.querySelector('[name=name]').value = typed[shown[+f.dataset.i].conference] || ''; });
 }
+
+$('filters').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  mode = b.dataset.mode;
+  $('filters').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+});
 
 document.addEventListener('submit', async e => {
   e.preventDefault();
